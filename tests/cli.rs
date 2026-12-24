@@ -293,3 +293,49 @@ fn sync_dry_run_writes_nothing() {
     assert_eq!((f.files(OLD), f.files(CUR)), before);
     assert!(!f.data.join("claude-sessions-trash").exists());
 }
+
+#[test]
+fn mirror_makes_other_profiles_match_the_current_one() {
+    let f = Fixture::new("mirror");
+    f.session(CUR, "s1", "Engine setup", false, 5);
+    f.write(OTHER, "deleted_s4", "1790000000100");
+    let out = f.json(&["sync", "--mirror"]);
+    assert_eq!(out["mirrored"], CUR);
+    // The current profile took the newest copy of its own chat before pushing it out.
+    let newest = fs::read(f.profile(OLD).join("local_s1.json")).unwrap();
+    assert_eq!(fs::read(f.profile(CUR).join("local_s1.json")).unwrap(), newest);
+    for profile in [OLD, OTHER] {
+        let chats: Vec<String> = f.files(profile).into_iter().filter(|n| n.starts_with("local_")).collect();
+        assert_eq!(chats, ["local_s1.json", "local_s4.json"], "{profile}");
+        assert_eq!(fs::read(f.profile(profile).join("local_s1.json")).unwrap(), newest);
+    }
+    assert!(!f.files(OTHER).contains(&"deleted_s4".to_string()));
+    assert!(f.files(OTHER).contains(&"deleted_s6".to_string()));
+    // A profile with no chats stays empty.
+    assert_eq!(f.files(STALE), ["scheduled-tasks.json"]);
+    let trash = PathBuf::from(out["trash"].as_str().unwrap());
+    assert!(trash.join(OTHER).join("local_s6.json").exists());
+
+    let again = f.json(&["sync", "--mirror"]);
+    assert_eq!(again["next"], "Already in sync.");
+    // A plain sync afterwards does not undo it.
+    assert_eq!(f.json(&["sync"])["removed"], json!([]));
+}
+
+#[test]
+fn mirror_dry_run_writes_nothing() {
+    let f = Fixture::new("mirrordry");
+    let before = (f.files(OLD), f.files(OTHER), f.files(CUR));
+    let out = f.json(&["sync", "--mirror", "--dry-run"]);
+    assert!(ids(&out["removed"]).contains(&"local_s6"));
+    assert_eq!((f.files(OLD), f.files(OTHER), f.files(CUR)), before);
+    assert!(!f.data.join("claude-sessions-trash").exists());
+}
+
+#[test]
+fn mirror_refuses_an_empty_profile() {
+    let f = Fixture::new("mirrorempty");
+    let out = f.run(&["sync", "--mirror", "--to", "bbbb/org-stale"]);
+    assert_eq!(out.status.code(), Some(6));
+    assert!(f.profile(OLD).join("local_s1.json").exists());
+}

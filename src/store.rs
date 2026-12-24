@@ -190,6 +190,15 @@ impl Profile {
         write_atomic(&self.dir.join(format!("deleted_{uuid}")), at.to_string().as_bytes())
     }
 
+    /// Moves a tombstone out of the profile, into `trash`, so a copy can live here again.
+    pub fn lift_tombstone(&self, id: &str, trash: &Path) -> Result<()> {
+        let name = format!("deleted_{}", id.strip_prefix("local_").unwrap_or(id));
+        let dir = trash.join(&self.account).join(&self.org);
+        fs::create_dir_all(&dir)?;
+        fs::rename(self.dir.join(&name), dir.join(name))?;
+        Ok(())
+    }
+
     /// Moves a session's metadata file out of the profile, into `trash`.
     pub fn trash(&self, session: &Session, trash: &Path) -> Result<()> {
         let dir = trash.join(&self.account).join(&self.org);
@@ -280,7 +289,7 @@ fn subdirs(dir: &Path) -> Result<Vec<PathBuf>> {
     Ok(out)
 }
 
-fn unix_ms(t: SystemTime) -> i64 {
+pub fn unix_ms(t: SystemTime) -> i64 {
     t.duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
 
