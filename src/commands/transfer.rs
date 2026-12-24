@@ -15,6 +15,12 @@ use crate::{obj, output};
 
 pub fn run(args: &TransferArgs) -> Result<()> {
     let store = Store::open()?;
+    output::write(&transfer(&store, args, &HashSet::new())?);
+    Ok(())
+}
+
+/// `gone` holds ids to treat as deleted on top of the destination's own tombstones.
+pub fn transfer(store: &Store, args: &TransferArgs, gone: &HashSet<String>) -> Result<Value> {
     let dest = match &args.to {
         Some(spec) => single(store.resolve(spec)?, spec)?,
         None => store.current()?,
@@ -54,7 +60,8 @@ pub fn run(args: &TransferArgs) -> Result<()> {
 
     let existing: HashMap<String, Option<i64>> =
         dest.sessions()?.into_iter().map(|s| (s.id, s.last_activity)).collect();
-    let deleted = dest.deleted_ids();
+    let mut deleted = dest.deleted_ids();
+    deleted.extend(gone.iter().cloned());
     let mut seen = HashSet::new();
     let (mut transferred, mut updated, mut skipped, mut archived) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for (profile, session) in candidates {
@@ -114,11 +121,10 @@ pub fn run(args: &TransferArgs) -> Result<()> {
     if let Some(running) = app_running() {
         result["appRunning"] = running.into();
     }
-    output::write(&result);
-    Ok(())
+    Ok(result)
 }
 
-fn single(mut hits: Vec<Profile>, spec: &str) -> Result<Profile> {
+pub fn single(mut hits: Vec<Profile>, spec: &str) -> Result<Profile> {
     if hits.len() == 1 {
         return Ok(hits.remove(0));
     }

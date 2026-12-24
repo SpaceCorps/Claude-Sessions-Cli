@@ -27,13 +27,14 @@ src/
   commands/
     list.rs           # profiles and counts
     sessions.rs       # session listing
+    sync.rs           # deletions across profiles, then the copy
     transfer.rs       # the copy
 tests/cli.rs          # end-to-end against a fixture data directory
 ```
 
 ## Invariants
 
-1. **Copy, never move or edit.** Session files are copied byte for byte. The source profile is never written to.
+1. **Copy, never move or edit.** Session files are copied byte for byte. `transfer` never writes to a source profile. The one exception to both is `sync`, which tombstones and moves to `claude-sessions-trash/` what was deleted in any profile; it never erases.
 2. **Respect the destination.** Overwrite a session that already exists there only with a strictly newer copy (`lastActivityAt`), and never resurrect one it has a `deleted_<uuid>` tombstone for.
 3. **Atomic writes.** Copy to `*.tmp`, then rename, so the app never reads half a file.
 4. **Preserve unknown fields** in `archived-sessions.idx`; only append to its `archived` array.

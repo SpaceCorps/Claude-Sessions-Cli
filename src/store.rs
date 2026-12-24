@@ -6,7 +6,7 @@
 //! live in `~/.claude/projects` and are shared by every account, so copying the metadata file is
 //! enough to bring a session back.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -92,6 +92,12 @@ impl Store {
         })
     }
 
+    /// A new folder for one run's removed sessions, outside `claude-code-sessions` so the app
+    /// and `list` never see it.
+    pub fn trash_dir(&self) -> PathBuf {
+        self.data.join("claude-sessions-trash").join(unix_ms(SystemTime::now()).to_string())
+    }
+
     /// Profiles matching `ACCOUNT[/ORG]`, where either part may be a UUID prefix.
     pub fn resolve(&self, spec: &str) -> Result<Vec<Profile>> {
         let (account, org) = match spec.split_once('/') {
@@ -163,6 +169,33 @@ impl Profile {
     pub fn deleted_ids(&self) -> HashSet<String> {
         let entries = fs::read_dir(&self.dir).into_iter().flatten().flatten();
         entries.filter_map(|e| Some(format!("local_{}", file_name(&e.path()).strip_prefix("deleted_")?))).collect()
+    }
+
+    /// Deleted ids with the time of deletion in Unix milliseconds, which the app writes into
+    /// the tombstone. An unreadable one falls back to the file's modification time.
+    pub fn tombstones(&self) -> Result<HashMap<String, i64>> {
+        let mut out = HashMap::new();
+        for entry in fs::read_dir(&self.dir)? {
+            let path = entry?.path();
+            let Some(uuid) = file_name(&path).strip_prefix("deleted_").map(str::to_string) else { continue };
+            let written = fs::read_to_string(&path).ok().and_then(|t| t.trim().parse().ok());
+            let at = written.unwrap_or_else(|| fs::metadata(&path).and_then(|m| m.modified()).map_or(0, unix_ms));
+            out.insert(format!("local_{uuid}"), at);
+        }
+        Ok(out)
+    }
+
+    pub fn add_tombstone(&self, id: &str, at: i64) -> Result<()> {
+        let uuid = id.strip_prefix("local_").unwrap_or(id);
+        write_atomic(&self.dir.join(format!("deleted_{uuid}")), at.to_string().as_bytes())
+    }
+
+    /// Moves a session's metadata file out of the profile, into `trash`.
+    pub fn trash(&self, session: &Session, trash: &Path) -> Result<()> {
+        let dir = trash.join(&self.account).join(&self.org);
+        fs::create_dir_all(&dir)?;
+        fs::rename(&session.path, dir.join(format!("{}.json", session.id)))?;
+        Ok(())
     }
 
     fn archived_ids(&self) -> HashSet<String> {
@@ -245,6 +278,10 @@ fn subdirs(dir: &Path) -> Result<Vec<PathBuf>> {
         }
     }
     Ok(out)
+}
+
+fn unix_ms(t: SystemTime) -> i64 {
+    t.duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
 
 fn file_name(path: &Path) -> String {

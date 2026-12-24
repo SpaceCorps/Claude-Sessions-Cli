@@ -30,8 +30,21 @@ pub enum Command {
     },
     /// Copy sessions from other profiles into the signed-in one.
     Transfer(TransferArgs),
+    /// Delete everywhere what was deleted anywhere, then transfer.
+    Sync(SyncArgs),
     /// Print the operating manual for AI agents.
     AgentReadme,
+}
+
+#[derive(Args)]
+pub struct SyncArgs {
+    /// Destination profile as ACCOUNT/ORG; prefixes work. Default: the signed-in account's active organization.
+    #[arg(long, value_name = "ACCOUNT/ORG")]
+    pub to: Option<String>,
+
+    /// Report what would be removed and copied without writing anything.
+    #[arg(long)]
+    pub dry_run: bool,
 }
 
 #[derive(Args)]

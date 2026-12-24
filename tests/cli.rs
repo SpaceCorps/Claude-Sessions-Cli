@@ -252,3 +252,44 @@ fn agent_readme_prints() {
     assert!(out.status.success());
     assert!(String::from_utf8_lossy(&out.stdout).contains("claude-sessions transfer"));
 }
+
+#[test]
+fn sync_removes_everywhere_what_was_deleted_anywhere() {
+    let f = Fixture::new("sync");
+    f.write(CUR, "deleted_s5", "1790000000100");
+    // s5 is tombstoned in the current profile, s2 only in another one.
+    f.write(OTHER, "deleted_s2", "1790000000200");
+    let out = f.json(&["sync"]);
+    assert_eq!(ids(&out["removed"]), ["local_s2", "local_s5"]);
+    assert_eq!(ids(&out["transferred"]), ["local_s1", "local_s6"]);
+    assert!(!f.files(OLD).contains(&"local_s5.json".to_string()));
+    assert!(!f.files(OLD).contains(&"local_s2.json".to_string()));
+    assert!(f.files(OLD).contains(&"deleted_s2".to_string()));
+
+    let trash = PathBuf::from(out["trash"].as_str().unwrap());
+    assert!(trash.join(OLD).join("local_s5.json").exists());
+
+    let again = f.json(&["sync"]);
+    assert_eq!(again["removed"], json!([]));
+    assert_eq!(again["next"], "Already in sync.");
+}
+
+#[test]
+fn sync_keeps_a_session_used_after_it_was_deleted() {
+    let f = Fixture::new("revived");
+    f.write(OTHER, "deleted_s1", "1790000000005");
+    let out = f.json(&["sync"]);
+    assert!(ids(&out["transferred"]).contains(&"local_s1"));
+    assert!(!ids(&out["removed"]).contains(&"local_s1"));
+}
+
+#[test]
+fn sync_dry_run_writes_nothing() {
+    let f = Fixture::new("syncdry");
+    f.write(CUR, "deleted_s5", "1790000000100");
+    let before = (f.files(OLD), f.files(CUR));
+    let out = f.json(&["sync", "--dry-run"]);
+    assert_eq!(ids(&out["removed"]), ["local_s5"]);
+    assert_eq!((f.files(OLD), f.files(CUR)), before);
+    assert!(!f.data.join("claude-sessions-trash").exists());
+}
