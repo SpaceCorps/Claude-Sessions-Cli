@@ -1,4 +1,5 @@
 mod list;
+mod mirror;
 mod sessions;
 mod sync;
 mod transfer;

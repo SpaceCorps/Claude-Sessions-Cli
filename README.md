@@ -87,7 +87,14 @@ claude-sessions sync --dry-run   # what would be removed and copied
 claude-sessions sync
 ```
 
-Removed metadata files are moved to `claude-sessions-trash/<run>/<account>/<org>/` in the data directory; transcripts are not touched. A session used after it was deleted counts as brought back and is kept. `sync` accepts `--to` and `--dry-run`.
+Removed metadata files are moved to `claude-sessions-trash/<run>/<account>/<org>/` in the data directory; transcripts are not touched. A session used after it was deleted counts as brought back and is kept. `sync` accepts `--to`, `--dry-run` and `--mirror`.
+
+`sync --mirror` works the other way round: every other profile that has chats ends up with exactly the chats of the current one (or `--to`). Chats the current profile lacks are removed from the others, **including ones never copied into it**, so run `transfer` first if you want to keep those. The current profile first takes newer copies of its own chats. Old deletion records for its chats are lifted, and profiles with no chats stay empty.
+
+```bash
+claude-sessions sync --mirror --dry-run
+claude-sessions sync --mirror
+```
 
 ---
 

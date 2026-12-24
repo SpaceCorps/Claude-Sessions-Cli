@@ -141,7 +141,7 @@ fn matches(id: &str, want: &str) -> bool {
 
 /// Whether the desktop app is running, where that is cheap to tell. Only reported: the app
 /// picks up copied sessions on its next start either way.
-fn app_running() -> Option<bool> {
+pub fn app_running() -> Option<bool> {
     if cfg!(target_os = "macos") {
         // ps rather than pgrep: pgrep sees nothing inside the macOS sandbox Claude Code runs in.
         let out = Command::new("ps").args(["-axo", "comm="]).output().ok()?;

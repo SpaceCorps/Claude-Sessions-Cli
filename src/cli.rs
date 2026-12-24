@@ -42,6 +42,10 @@ pub struct SyncArgs {
     #[arg(long, value_name = "ACCOUNT/ORG")]
     pub to: Option<String>,
 
+    /// Make every other profile with chats hold exactly the destination's chats, removing the rest.
+    #[arg(long)]
+    pub mirror: bool,
+
     /// Report what would be removed and copied without writing anything.
     #[arg(long)]
     pub dry_run: bool,

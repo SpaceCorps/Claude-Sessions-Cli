@@ -9,6 +9,7 @@ use std::collections::{HashMap, HashSet};
 use serde_json::Value;
 
 use crate::cli::{SyncArgs, TransferArgs};
+use crate::commands::mirror;
 use crate::commands::transfer::{single, transfer};
 use crate::error::Result;
 use crate::store::{Profile, Session, Store};
@@ -20,6 +21,10 @@ pub fn run(args: &SyncArgs) -> Result<()> {
         Some(spec) => single(store.resolve(spec)?, spec)?,
         None => store.current()?,
     };
+
+    if args.mirror {
+        return mirror::run(&store, &dest, args);
+    }
 
     let profiles = store.profiles()?;
     let mut deleted_at: HashMap<String, i64> = HashMap::new();
