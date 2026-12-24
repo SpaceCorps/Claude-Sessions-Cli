@@ -1,11 +1,13 @@
-# Claude Sessions CLI
+# Claude Sessions CLI: recover Claude desktop Code sessions after switching accounts
+
+[![Claude Sessions CLI: recover Claude desktop Code sessions after switching accounts](docs/og-image.png)](https://spacecorps.github.io/Claude-Sessions-Cli/)
 
 [![Release](https://img.shields.io/github/v/release/SpaceCorps/Claude-Sessions-Cli?color=blue&label=version)](https://github.com/SpaceCorps/Claude-Sessions-Cli/releases/latest)
 [![CI](https://github.com/SpaceCorps/Claude-Sessions-Cli/actions/workflows/ci.yml/badge.svg)](https://github.com/SpaceCorps/Claude-Sessions-Cli/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-online-success)](https://spacecorps.github.io/Claude-Sessions-Cli/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Get your Claude desktop Code-tab sessions back after switching accounts or organizations.
+**Claude Sessions CLI** brings your Claude desktop Code-tab sessions back after you switch accounts or organizations. It is one native Rust binary that works offline and needs no API key.
 
 The Claude desktop app keeps a separate session list for every account and organization. Sign in with a different account (or switch org) and your sidebar is suddenly empty, even though every session is still on disk. `claude-sessions transfer` copies them into the list the app is showing now.
 
@@ -18,12 +20,15 @@ Then quit Claude completely (Cmd+Q on macOS) and reopen it.
 
 > **Unofficial.** This reads and writes the Claude desktop app's private session index, which can change between app versions. `transfer` only ever copies and never modifies a source profile; `sync` also removes deleted sessions from other profiles (moved to a trash folder).
 
+
+[Install](#installation) · [Commands](#commands) · [Documentation](https://spacecorps.github.io/Claude-Sessions-Cli/) · [AI agent guide](https://spacecorps.github.io/Claude-Sessions-Cli/llms.txt)
+
 ---
 
 ## Highlights
 
-- ⚡ **Sub-2ms Startup**: Compiled as a native static Rust binary with zero runtime dependencies.
-- 🛡️ **Non-Destructive Copying**: Source profiles are never modified, moved, or deleted. Rerunning is always safe.
+- ⚡ **Single Native Binary**: Written in Rust, with no .NET, Node.js or Python runtime to install.
+- 🛡️ **Non-Destructive Copying**: `transfer` never modifies, moves or deletes anything in a source profile. Rerunning is always safe.
 - 🔒 **100% Offline & Private**: Zero network calls, zero API keys required, and zero telemetry.
 - 🤖 **AI Agent Native**: Machine-readable `--json` output, deterministic exit codes, and embedded `agent-readme`.
 - 🔍 **Auto-Detection**: Automatically identifies signed-in accounts and active orgs from local config files.
@@ -40,7 +45,7 @@ cargo install --git https://github.com/SpaceCorps/Claude-Sessions-Cli --locked
 
 ### Pre-built Standalone Binaries
 
-Download standalone binary archives directly from the [GitHub Releases](https://github.com/SpaceCorps/Claude-Sessions-Cli/releases/latest) page:
+The newest release with prebuilt binaries is v1.1.0. For the current version, including fixes made since, install with Cargo.
 
 | Platform | Architecture | Binary Package |
 |:---|:---|:---|
@@ -131,6 +136,17 @@ cargo fmt --check
 ```
 
 Tests run against a throwaway data directory and never touch the real one. See [AGENTS.md](AGENTS.md).
+
+## More SpaceCorps tools
+
+| Tool | What it does |
+|:---|:---|
+| [open-agents](https://github.com/SpaceCorps/open-agents) | One interface over seven coding-agent CLIs, with memory between runs. |
+| [open-browser](https://github.com/SpaceCorps/open-browser) | A persistent Chrome session for agents, one shell command per action. |
+| [open-apply](https://github.com/SpaceCorps/open-apply) | Run a job search with an AI agent: find postings, prepare materials, track replies. |
+| [rux](https://github.com/SpaceCorps/rux) | One tool for Rust toolchains, builds and disk use. |
+
+See [all SpaceCorps repositories](https://github.com/SpaceCorps). Built by [SpaceCorps](https://spacecorps.tech), the team behind the [Space3d](https://github.com/SpaceCorps/Space3d) game engine and the space MMO [SpaceCorps 2027](https://play.spacecorps.tech/).
 
 ## License
 
