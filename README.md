@@ -16,7 +16,7 @@ claude-sessions transfer             # copy it
 
 Then quit Claude completely (Cmd+Q on macOS) and reopen it.
 
-> **Unofficial.** This reads and writes the Claude desktop app's private session index, which can change between app versions. It only ever copies; the source profile is never modified.
+> **Unofficial.** This reads and writes the Claude desktop app's private session index, which can change between app versions. `transfer` only ever copies and never modifies a source profile; `sync` also removes deleted sessions from other profiles (moved to a trash folder).
 
 ---
 
@@ -44,11 +44,11 @@ Download standalone binary archives directly from the [GitHub Releases](https://
 
 | Platform | Architecture | Binary Package |
 |:---|:---|:---|
-| **macOS** | Apple Silicon (`aarch64`) | [`claude-sessions-v1.0.0-aarch64-apple-darwin.tar.gz`](https://github.com/SpaceCorps/Claude-Sessions-Cli/releases/download/v1.0.0/claude-sessions-v1.0.0-aarch64-apple-darwin.tar.gz) |
-| **macOS** | Intel (`x86_64`) | [`claude-sessions-v1.0.0-x86_64-apple-darwin.tar.gz`](https://github.com/SpaceCorps/Claude-Sessions-Cli/releases/download/v1.0.0/claude-sessions-v1.0.0-x86_64-apple-darwin.tar.gz) |
-| **Linux** | x86_64 (musl static) | [`claude-sessions-v1.0.0-x86_64-unknown-linux-musl.tar.gz`](https://github.com/SpaceCorps/Claude-Sessions-Cli/releases/download/v1.0.0/claude-sessions-v1.0.0-x86_64-unknown-linux-musl.tar.gz) |
-| **Linux** | ARM64 (musl static) | [`claude-sessions-v1.0.0-aarch64-unknown-linux-musl.tar.gz`](https://github.com/SpaceCorps/Claude-Sessions-Cli/releases/download/v1.0.0/claude-sessions-v1.0.0-aarch64-unknown-linux-musl.tar.gz) |
-| **Windows**| x64 (MSVC) | [`claude-sessions-v1.0.0-x86_64-pc-windows-msvc.zip`](https://github.com/SpaceCorps/Claude-Sessions-Cli/releases/download/v1.0.0/claude-sessions-v1.0.0-x86_64-pc-windows-msvc.zip) |
+| **macOS** | Apple Silicon (`aarch64`) | [`claude-sessions-v1.1.0-aarch64-apple-darwin.tar.gz`](https://github.com/SpaceCorps/Claude-Sessions-Cli/releases/download/v1.1.0/claude-sessions-v1.1.0-aarch64-apple-darwin.tar.gz) |
+| **macOS** | Intel (`x86_64`) | [`claude-sessions-v1.1.0-x86_64-apple-darwin.tar.gz`](https://github.com/SpaceCorps/Claude-Sessions-Cli/releases/download/v1.1.0/claude-sessions-v1.1.0-x86_64-apple-darwin.tar.gz) |
+| **Linux** | x86_64 (musl static) | [`claude-sessions-v1.1.0-x86_64-unknown-linux-musl.tar.gz`](https://github.com/SpaceCorps/Claude-Sessions-Cli/releases/download/v1.1.0/claude-sessions-v1.1.0-x86_64-unknown-linux-musl.tar.gz) |
+| **Linux** | ARM64 (musl static) | [`claude-sessions-v1.1.0-aarch64-unknown-linux-musl.tar.gz`](https://github.com/SpaceCorps/Claude-Sessions-Cli/releases/download/v1.1.0/claude-sessions-v1.1.0-aarch64-unknown-linux-musl.tar.gz) |
+| **Windows**| x64 (MSVC) | [`claude-sessions-v1.1.0-x86_64-pc-windows-msvc.zip`](https://github.com/SpaceCorps/Claude-Sessions-Cli/releases/download/v1.1.0/claude-sessions-v1.1.0-x86_64-pc-windows-msvc.zip) |
 
 ---
 
@@ -59,6 +59,7 @@ Download standalone binary archives directly from the [GitHub Releases](https://
 | `claude-sessions list` | Every account/org profile on this machine, its session count, and which one the app is showing |
 | `claude-sessions sessions [ACCOUNT[/ORG]]` | Sessions with id, title, working directory, archived flag and last activity |
 | `claude-sessions transfer` | Copy sessions from every other profile into the current one |
+| `claude-sessions sync` | Delete everywhere what was deleted anywhere, then transfer |
 | `claude-sessions agent-readme [--json]` | Operating manual for AI agents |
 
 Output is YAML; add `--json` for JSON. Profiles are `ACCOUNT/ORG` UUID pairs, and any unambiguous prefix works (`--from 1a2b/3c4d`).
@@ -76,6 +77,17 @@ Output is YAML; add `--json` for JSON. Profiles are `ACCOUNT/ORG` UUID pairs, an
 If the destination already has a session but another profile holds a newer copy (you kept working on it under another login), the newer copy replaces it and is listed under `updated`. Continuing a session can move it to a new transcript, so the stale copy would otherwise reopen old history.
 
 A session is skipped, with a `reason`, when the destination's copy is already up to date, it was deleted there, its git worktree no longer exists (the app would delete it on load), or a newer copy exists in another profile. Rerunning is always safe.
+
+### `sync`
+
+`transfer` only honours the deletions recorded in the destination, so a chat you deleted can come back from another profile, and a profile that is new to the app has no record of any deletion. `sync` counts a deletion from **any** profile in **every** profile:
+
+```bash
+claude-sessions sync --dry-run   # what would be removed and copied
+claude-sessions sync
+```
+
+Removed metadata files are moved to `claude-sessions-trash/<run>/<account>/<org>/` in the data directory; transcripts are not touched. A session used after it was deleted counts as brought back and is kept. `sync` accepts `--to` and `--dry-run`.
 
 ---
 

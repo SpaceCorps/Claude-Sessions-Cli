@@ -1,5 +1,6 @@
 mod list;
 mod sessions;
+mod sync;
 mod transfer;
 
 use crate::cli::Command;
@@ -11,6 +12,7 @@ pub fn run(command: Command) -> Result<()> {
         Command::List => list::run(),
         Command::Sessions { profile } => sessions::run(profile.as_deref()),
         Command::Transfer(args) => transfer::run(&args),
+        Command::Sync(args) => sync::run(&args),
         Command::AgentReadme => {
             readme::print();
             Ok(())

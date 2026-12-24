@@ -25,6 +25,7 @@ pub fn print() {
 const RULES: &[&str] = &[
     "Run 'claude-sessions transfer --dry-run' first and show the user what would move.",
     "Transfer copies; it never deletes or edits the source profile.",
+    "Sync removes from every profile what was deleted in any one (moved to a trash folder); run 'claude-sessions sync --dry-run' first and show the user the removals.",
     "A session already in the destination is replaced only by a newer copy (listed under 'updated'); one deleted there is skipped. Rerunning is safe.",
     "After a real transfer the user must quit and reopen the Claude app; do not tell them it is done until then.",
     "Profiles are ACCOUNT/ORG UUID pairs; any unambiguous prefix of either part works.",
@@ -45,6 +46,8 @@ on disk. Results are YAML on stdout, errors are YAML on stderr, and `--json` swi
     claude-sessions transfer                    # copy every other profile's sessions in
     claude-sessions transfer --from 1a2b/3c4d --session 5e6f7a8b
     claude-sessions transfer --to 9f8e/7d6c --skip-archived
+    claude-sessions sync --dry-run              # what would be removed and copied
+    claude-sessions sync                        # apply deletions everywhere, then transfer
 
 ## After a transfer
 
@@ -55,6 +58,8 @@ The app reads its session list only at startup. Tell the user to quit Claude com
 
 - Dry-run first and show the user the list.
 - Transfer copies, never moves. The source profile is untouched.
+- `sync` counts a deletion from any profile in every profile, moving those metadata files to
+  `claude-sessions-trash/` in the data directory. A session used after its deletion is kept.
 - A session the destination already has is replaced when a source holds a newer copy; those
   are listed under `updated`. Continuing a session can switch it to a new transcript, so the
   stale copy would reopen old history.
